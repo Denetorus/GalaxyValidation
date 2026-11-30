@@ -27,9 +27,9 @@ final class TemporalTypeTest extends TestCase
         $object = new DateTimeImmutable('2026-11-22', new DateTimeZone('UTC'));
         foreach ([true, false] as $strict) {
 
-            self::assertSame($object, GValidator::validate($object, new DateTimeRule($strict))->value());
+            self::assertSame($object, GValidator::validate($object, new DateTimeRule($strict))->getNormalizedValue());
             foreach ([PHP_INT_MIN, -1, 0, PHP_INT_MAX] as $value) {
-                self::assertSame($value, GValidator::validate($value, new TimestampRule($strict))->value());
+                self::assertSame($value, GValidator::validate($value, new TimestampRule($strict))->getNormalizedValue());
             }
 
         }
@@ -81,12 +81,12 @@ final class TemporalTypeTest extends TestCase
 
         $options = ['format' => 'Y-m-d', 'timezone' => 'Europe/Berlin'];
         $input = '2026-11-22';
-        $object = GValidator::validate($input, new DateTimeRule(false, $options))->value();
+        $object = GValidator::validate($input, new DateTimeRule(false, $options))->getNormalizedValue();
         self::assertInstanceOf(DateTimeImmutable::class, $object);
         self::assertSame('2026-11-22 00:00:00+01:00', $object->format('Y-m-d H:i:sP'));
         self::assertSame(
             $object->getTimestamp(),
-            GValidator::validate($input, new TimestampRule(false, $options))->value(),
+            GValidator::validate($input, new TimestampRule(false, $options))->getNormalizedValue(),
         );
         self::assertSame('2026-11-22', $input);
 
@@ -97,8 +97,8 @@ final class TemporalTypeTest extends TestCase
 
         $options = ['format' => 'Y-m-d H:i:s.uP'];
         $rule = new TimestampRule(false, $options);
-        self::assertSame(0, GValidator::validate('1970-01-01 00:00:00.000000+00:00', $rule)->value());
-        self::assertSame(-1, GValidator::validate('1969-12-31 23:59:59.000000+00:00', $rule)->value());
+        self::assertSame(0, GValidator::validate('1970-01-01 00:00:00.000000+00:00', $rule)->getNormalizedValue());
+        self::assertSame(-1, GValidator::validate('1969-12-31 23:59:59.000000+00:00', $rule)->getNormalizedValue());
         self::assertSame(
             'precision_loss',
             GValidator::validate('1970-01-01 00:00:00.123456+00:00', $rule)->errors[0]->reason,
@@ -106,7 +106,7 @@ final class TemporalTypeTest extends TestCase
         $object = GValidator::validate(
             '1970-01-01 00:00:00.123456+00:00',
             new DateTimeRule(false, $options),
-        )->value();
+        )->getNormalizedValue();
         self::assertSame('123456', $object->format('u'));
 
     }
@@ -191,9 +191,9 @@ final class TemporalTypeTest extends TestCase
         foreach ([true, false] as $strict) {
 
             $rule = new DateTimeRule($strict, ['format' => 'Y-m-d', 'timezone' => 'UTC']);
-            self::assertSame($object, GValidator::validate($object, $rule)->value());
+            self::assertSame($object, GValidator::validate($object, $rule)->getNormalizedValue());
             $rule = new TimestampRule($strict, ['format' => 'Y-m-d', 'timezone' => 'UTC']);
-            self::assertSame(-1, GValidator::validate(-1, $rule)->value());
+            self::assertSame(-1, GValidator::validate(-1, $rule)->getNormalizedValue());
 
         }
 
@@ -204,11 +204,11 @@ final class TemporalTypeTest extends TestCase
 
         $options = ['format' => 'Y-m-d H:i:sP', 'timezone' => 'Europe/Berlin'];
         $input = '2024-10-27 02:30:00+01:00';
-        $date = GValidator::validate($input, new DateTimeRule(false, $options))->value();
+        $date = GValidator::validate($input, new DateTimeRule(false, $options))->getNormalizedValue();
         self::assertSame($input, $date->format($options['format']));
         self::assertSame(
             $date->getTimestamp(),
-            GValidator::validate($input, new TimestampRule(false, $options))->value(),
+            GValidator::validate($input, new TimestampRule(false, $options))->getNormalizedValue(),
         );
 
     }

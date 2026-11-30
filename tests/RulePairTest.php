@@ -54,7 +54,7 @@ final class RulePairTest extends TestCase
         self::assertSame(['errors' => $failed->errors], $failed->__debugInfo());
         self::assertTrue(GValidator::validate(1, new IntegerRule())->isValid());
         $this->expectException(LogicException::class);
-        $failed->value();
+        $failed->getNormalizedValue();
 
     }
 

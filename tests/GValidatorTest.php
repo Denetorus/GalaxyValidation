@@ -49,7 +49,7 @@ final class GValidatorTest extends TestCase
         self::assertSame($reason === null, $result->isValid());
         if ($reason === null) {
             self::assertSame([], $result->errors);
-            self::assertSame($expected, $result->value());
+            self::assertSame($expected, $result->getNormalizedValue());
         }
         else {
             self::assertCount(1, $result->errors);
@@ -67,8 +67,8 @@ final class GValidatorTest extends TestCase
 
         $object = new stdClass();
         foreach ([true, false] as $strict) {
-            self::assertSame($object, GValidator::validate($object, new MixedRule($strict))->value());
-            self::assertNull(GValidator::validate(null, new MixedRule($strict))->value());
+            self::assertSame($object, GValidator::validate($object, new MixedRule($strict))->getNormalizedValue());
+            self::assertNull(GValidator::validate(null, new MixedRule($strict))->getNormalizedValue());
         }
 
     }

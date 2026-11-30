@@ -30,12 +30,13 @@ final class NumericBoundsTest extends TestCase
             self::assertSame($reason, GValidator::validate($bad, $rule)->errors[0]->reason);
 
         }
+
         $result = GValidator::validate('12', new IntegerRule(false, ['min' => 10, 'max' => 12]));
-        self::assertSame(12, $result->value());
+        self::assertSame(12, $result->getNormalizedValue());
         self::assertSame('type_mismatch', GValidator::validate('12',
             new IntegerRule(true, ['min' => 0]))->errors[0]->reason);
         self::assertSame(1.5, GValidator::validate('1.5',
-            new FloatRule(false, ['greater' => 1, 'less' => 2]))->value());
+            new FloatRule(false, ['greater' => 1, 'less' => 2]))->getNormalizedValue());
         self::assertFalse(GValidator::validate(5, new IntegerRule(options: ['min' => 10, 'max' => 0]))->isValid());
 
     }
@@ -53,6 +54,7 @@ final class NumericBoundsTest extends TestCase
                 self::assertTrue(true);
             }
         }
+
         $this->expectException(InvalidArgumentException::class);
         new MixedRule(options: ['min' => 0]);
 
@@ -85,7 +87,7 @@ final class NumericBoundsTest extends TestCase
 
         }
         self::assertSame(5, GValidator::validate('5',
-            new IntegerRule(false, ['>=' => 0, '<' => 10]))->value());
+            new IntegerRule(false, ['>=' => 0, '<' => 10]))->getNormalizedValue());
 
     }
 }

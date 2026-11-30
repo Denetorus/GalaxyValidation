@@ -81,7 +81,7 @@ final class FloatBooleanTest extends TestCase
         $result = GValidator::validate($input, TestRules::create($type, $strict));
         self::assertSame($reason === null, $result->isValid());
         if ($reason === null) {
-            self::assertSame($expected, $result->value());
+            self::assertSame($expected, $result->getNormalizedValue());
         }
         else {
             self::assertCount(1, $result->errors);

@@ -15,10 +15,10 @@ abstract readonly class ScalarRule implements ValidationRuleInterface
 
     public function __construct(public bool $strict = true, array $options = [])
     {
-        $this->options = $this->normalizeOptions($options);
+        $this->options = $this->normalizeRuleOptions($options);
     }
 
-    protected function normalizeOptions(array $options): array
+    protected function normalizeRuleOptions(array $options): array
     {
         if ($options !== []) {
             throw new InvalidArgumentException('Validation options are not supported for this rule.');
@@ -26,9 +26,9 @@ abstract readonly class ScalarRule implements ValidationRuleInterface
         return [];
     }
 
-    abstract protected function check(mixed $value): array;
+    abstract protected function validateInputValue(mixed $value): array;
 
-    protected function constrain(mixed $value): array
+    protected function validateValueConstraints(mixed $value): array
     {
         return [null, $value];
     }
@@ -37,9 +37,9 @@ abstract readonly class ScalarRule implements ValidationRuleInterface
     public function validate(mixed $value): array
     {
 
-        [$reason, $normalized] = $this->check($value);
+        [$reason, $normalized] = $this->validateInputValue($value);
         if ($reason === null) {
-            [$reason, $normalized] = $this->constrain($normalized);
+            [$reason, $normalized] = $this->validateValueConstraints($normalized);
         }
         return $reason === null ? [[], $normalized] : [[new ValidationError($reason, static::TYPE)], null];
 

@@ -8,7 +8,7 @@ readonly class StringRule extends ScalarRule
 
     public const string TYPE = 'string';
 
-    protected function check(mixed $value): array
+    protected function validateInputValue(mixed $value): array
     {
 
         return is_string($value) ? [null, $value] : ['type_mismatch', null];

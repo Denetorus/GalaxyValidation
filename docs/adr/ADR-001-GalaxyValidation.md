@@ -8,7 +8,7 @@
 
 GalaxyValidation validates and normalizes values from any data source.
 Package: denetorus/galaxy-validation. Namespace: Galaxy\Validation.
-Runtime requirements: PHP >=8.4, ext-filter, denetorus/galaxy-date ^0.1.0.
+Runtime requirements: PHP >=8.4, ext-filter, denetorus/galaxy-date ^0.2.0.
 Development dependency: phpunit/phpunit ^13.4.
 License: MIT. Copyright (c) 2026 Mylnikov Denis.
 
@@ -30,20 +30,20 @@ use Galaxy\Validation\Rule\IntegerRule;
 $rule = new IntegerRule(strict: false, options: ['min' => 0]);
 $result = GValidator::validate('002', $rule);
 $result->isValid(); // true
-$result->value();   // 2
+$result->getNormalizedValue();   // 2
 ~~~
 
 ## Result and errors
 
 ValidationResult is readonly. Its API:
-- success(mixed $value): self;
-- failure(array $errors): self;
+- createSuccess(mixed $value): self;
+- createFailure(array $errors): self;
 - isValid(): bool;
-- value(): mixed;
+- getNormalizedValue(): mixed;
 - public array $errors.
 
-An empty errors list means success. failure([]) is invalid.
-value() on failure throws LogicException. Success may contain null.
+An empty errors list means success. createFailure([]) is invalid.
+getNormalizedValue() on failure throws LogicException. Success may contain null.
 Debug output contains errors and omits the normalized value.
 
 ValidationError is readonly and contains:
@@ -55,6 +55,8 @@ Errors do not store rejected values. They are ordered by validation order.
 Ordinary PHP value/reference/object semantics apply; mutable objects are not deeply copied.
 
 ## Scalar rules
+
+A scalar rule prepares its options in `normalizeRuleOptions()`, validates and normalizes input as applicable in `validateInputValue()`, and then checks the normalized value against constraints in `validateValueConstraints()`.
 
 Rules live in Galaxy\Validation\Rule. Each constructor accepts
 bool $strict = true, array $options = [].
@@ -102,7 +104,7 @@ Each calendar rule validates its own options and directly calls the relevant pub
 
 - DateStringRule requires format and calls GDate::validateDate.
 - DateTimeStringRule requires format, optionally offset/timezone, and calls GDate::validateDateTime.
-- DateTimeRule calls GDate::toDateTime for non-strict string conversion.
+- DateTimeRule calls GDate::toDateTimeImmutable for non-strict string conversion.
 - TimestampRule calls GDate::toTimestamp for non-strict string conversion.
 
 String calendar rules preserve the string in both strict modes. DateTimeStringRule requires time in the format.
@@ -117,7 +119,7 @@ GDate defines exact format matching, calendar ranges, zone transitions and offse
 Nonzero microseconds produce precision_loss for TimestampRule and are retained by DateTimeRule.
 Ready timestamp integers have no additional inferred business range.
 Calendar validation and conversion semantics follow the
-[GalaxyDate contract](https://github.com/Denetorus/GalaxyDate/blob/v0.1.0/docs/adr/ADR-001-GalaxyDate.md).
+[GalaxyDate contract](https://github.com/Denetorus/GalaxyDate/blob/v0.2.0/docs/adr/ADR-001-GalaxyDate.md).
 
 ## Array rules
 
@@ -199,23 +201,29 @@ readonly class PositiveIntegerRule extends IntegerRule
 }
 ~~~
 
-## GCheck predicates
+## GStringChecker predicates
 
-GCheck exposes static bool predicates without conversion or trimming:
-- integerString: complete ASCII signed decimal syntax, with leading zeros; no integer-range check;
-- floatString: decimal/exponent syntax; no representable-float-range check;
-- booleanString: strings 0/1/true/false, ASCII case insensitive;
-- email: FILTER_VALIDATE_EMAIL syntax;
-- url: FILTER_VALIDATE_URL absolute URL syntax;
-- uuidV4: canonical hyphenated UUID v4 with RFC variant 8/9/a/b, ASCII case insensitive;
-- matches(mixed $value, string $pattern): evaluates the caller's delimited PCRE pattern.
+GStringChecker exposes static bool predicates without conversion or trimming:
+- isIntegerString: complete ASCII signed decimal syntax, with leading zeros; no integer-range check;
+- isFloatString: decimal/exponent syntax; no representable-float-range check;
+- isBooleanString: strings 0/1/true/false, ASCII case insensitive;
+- hasOnlyAsciiLetters($value): nonempty ASCII letters A-Z/a-z only; no digits, spaces or Unicode letters.
+- hasAsciiControlCharacters($value): true for a string containing bytes 0x00-0x1F or 0x7F; space is not a control.
+  Empty strings and non-strings return false. This detects ASCII control bytes, not Unicode control characters.
+- isValidHttpHeaderName($value): nonempty HTTP token syntax: ASCII letters/digits and !#$%&'*+-.^_`|~.
+- isValidHttpHeaderValue($value): a string without bytes 0x00-0x08, 0x0A-0x1F or 0x7F; HTAB, spaces, empty strings
+  and bytes 0x80-0xFF are accepted. This checks field-value bytes, not header-specific semantics or Unicode validity.
+- isValidEmailAddress: FILTER_VALIDATE_EMAIL syntax;
+- isValidUrl: FILTER_VALIDATE_URL absolute URL syntax;
+- isUuidV4: canonical hyphenated UUID v4 with RFC variant 8/9/a/b, ASCII case insensitive;
+- matchesPattern(mixed $value, string $pattern): evaluates the caller's delimited PCRE pattern.
 
 Non-string values return false. matches does not evaluate a pattern for non-string input.
 PCRE evaluation failure causes InvalidArgumentException without emitting the underlying warning
 or including the pattern/input in the exception text.
 Email/URL checks do not prove existence or authorize network access. URL schemes are not restricted to HTTP(S);
 IDN conversion is not performed. UUID validation does not prove uniqueness.
-Built-in numeric/boolean rules use GCheck for string syntax and perform their own normalization/range checks.
+Built-in numeric/boolean rules use GStringChecker for string syntax and perform their own normalization/range checks.
 
 ## Verification
 

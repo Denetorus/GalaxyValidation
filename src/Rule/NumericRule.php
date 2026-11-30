@@ -8,7 +8,7 @@ use InvalidArgumentException;
 abstract readonly class NumericRule extends ScalarRule
 {
 
-    protected function normalizeOptions(array $options): array
+    protected function normalizeRuleOptions(array $options): array
     {
 
         $aliases = ['>=' => 'min', '<=' => 'max', '>' => 'greater', '<' => 'less'];
@@ -22,6 +22,7 @@ abstract readonly class NumericRule extends ScalarRule
                 || (!is_int($bound) && !is_float($bound)) || (is_float($bound) && !is_finite($bound))) {
                 throw new InvalidArgumentException('Numeric bounds must be finite numbers with supported keys.');
             }
+
             $normalized[$key] = $bound;
         }
         $options = $normalized;
@@ -30,7 +31,7 @@ abstract readonly class NumericRule extends ScalarRule
 
     }
 
-    protected function constrain(mixed $normalized): array
+    protected function validateValueConstraints(mixed $normalized): array
     {
 
         foreach (['min', 'max', 'greater', 'less'] as $key) {
@@ -38,6 +39,7 @@ abstract readonly class NumericRule extends ScalarRule
             if (!array_key_exists($key, $this->options)) {
                 continue;
             }
+
             $valid = match ($key) {
                 'min' => $normalized >= $this->options[$key],
                 'max' => $normalized <= $this->options[$key],

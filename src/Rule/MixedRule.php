@@ -8,7 +8,7 @@ readonly class MixedRule extends ScalarRule
 
     public const string TYPE = 'mixed';
 
-    protected function check(mixed $value): array
+    protected function validateInputValue(mixed $value): array
     {
 
         return [null, $value];

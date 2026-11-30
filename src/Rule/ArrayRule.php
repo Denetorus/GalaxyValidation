@@ -26,9 +26,11 @@ readonly class ArrayRule implements ValidationRuleInterface
         if (!is_array($value)) {
             return [[new ValidationError('type_mismatch', 'array')], null];
         }
+
         if ($this->elementRule::class === MixedRule::class) {
             return [[], $value];
         }
+
         $normalized = [];
         $errors = [];
         foreach ($value as $key => $item) {
@@ -43,6 +45,7 @@ readonly class ArrayRule implements ValidationRuleInterface
                 if (!$error instanceof ValidationError) {
                     throw new InvalidArgumentException('Expected ValidationError.');
                 }
+
                 $errors[] = new ValidationError($error->reason, $error->expectedType, $key);
 
             }

@@ -16,7 +16,7 @@ final class GValidator
             throw new InvalidArgumentException('A rule must return an errors/value pair.');
         }
         [$errors, $normalized] = $pair;
-        return $errors === [] ? ValidationResult::success($normalized) : ValidationResult::failure($errors);
+        return $errors === [] ? ValidationResult::createSuccess($normalized) : ValidationResult::createFailure($errors);
 
     }
 

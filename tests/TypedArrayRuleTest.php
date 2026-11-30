@@ -74,7 +74,7 @@ final class TypedArrayRuleTest extends TestCase
             $before = $input;
             self::assertSame([[], $expected], $rule->validate($input));
             self::assertSame($before, $input);
-            self::assertSame($expected, GValidator::validate($input, $rule)->value());
+            self::assertSame($expected, GValidator::validate($input, $rule)->getNormalizedValue());
 
         }
 
@@ -111,7 +111,7 @@ final class TypedArrayRuleTest extends TestCase
         self::assertNull($value);
         $result = GValidator::validate(['bad' => 'x'], $rule);
         $this->expectException(LogicException::class);
-        $result->value();
+        $result->getNormalizedValue();
 
     }
 

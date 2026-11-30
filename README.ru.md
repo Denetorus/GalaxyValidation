@@ -4,6 +4,8 @@
 
 MIT. Copyright (c) 2026 Mylnikov Denis.
 
+Примеры описывают текущие исходники. Команда установки ниже относится к опубликованной версии 0.2.0 с прежними именами методов.
+
 ## Установка
 
 ```sh
@@ -15,7 +17,7 @@ composer require denetorus/galaxy-validation:0.2.0
 
 ## Назначение и зависимости
 
-Независимая проверка и нормализация значений. PHP >=8.4, ext-filter, denetorus/galaxy-date ^0.1.0 из Packagist.
+Независимая проверка и нормализация значений. PHP >=8.4, ext-filter, denetorus/galaxy-date ^0.2.0 из Packagist.
 Namespace Galaxy\Validation; для разработки PHPUnit ^13.4.
 Нет зависимости от транспорта, контейнера, GResult и бизнес-кодов приложения.
 
@@ -63,7 +65,7 @@ MixedRule принимает массив как непрозрачное PHP-з
 
 По умолчанию strict:true: значение уже должно иметь требуемый тип.
 strict:false дополнительно разрешает описанные преобразования, а не сохранение исходного типа.
-Вход не изменяется; успешное нормализованное значение читается через ValidationResult::value().
+Вход не изменяется; успешное нормализованное значение читается через ValidationResult::getNormalizedValue().
 
 string принимает PHP-строки, включая пустые, в обоих режимах; другие типы в строки не преобразуются.
 integer строго принимает PHP int. Нестрогий режим также преобразует целые ASCII-строки [+-]?[0-9]+.
@@ -87,7 +89,7 @@ mixed всегда успешен и сохраняет обычную сема�
 | --- | --- | --- | --- |
 | date-string | Строка даты по format | Та же проверка строки | Исходная строка |
 | datetime-string | Строка даты/времени по format | Та же проверка строки | Исходная строка |
-| datetime | Только DateTimeImmutable | Также настроенное преобразование строки через GDate::toDateTime | DateTimeImmutable |
+| datetime | Только DateTimeImmutable | Также настроенное преобразование строки через GDate::toDateTimeImmutable | DateTimeImmutable |
 | timestamp | Только PHP int | Также настроенное преобразование строки через GDate::toTimestamp | PHP int, Unix-секунды |
 
 Изменяемый DateTime не принимается правилом datetime ни в одном режиме.
@@ -115,19 +117,19 @@ GDate проверяет пропуски/повторы местного вре
 GalaxyValidation не выполняет пересчёт зон, форматирование или обновление базы зон.
 
 Календарные обозначения, точное соответствие, границы и переходы определяет принятый ADR GalaxyDate:
-https://github.com/Denetorus/GalaxyDate/blob/v0.1.0/docs/adr/ADR-001-GalaxyDate.ru.md
+https://github.com/Denetorus/GalaxyDate/blob/v0.2.0/docs/adr/ADR-001-GalaxyDate.ru.md
 GValidator использует только публичные методы GDate; календарная реализация здесь не дублируется.
 Диагностика находится в Galaxy\Date\Diagnostics\TimezoneDatabase и не вызывается при валидации.
 
 
 ## Результаты
 
-ValidationResult::success(mixed $value), failure(array $errors), isValid():bool, value():mixed.
+ValidationResult::createSuccess(mixed $value), createFailure(array $errors), isValid():bool, getNormalizedValue():mixed.
 ValidationError(string $reason, string $expectedType, int|string|null $key = null).
 Нарушения — упорядоченный список; пустой означает успех. Неверные значения не сохраняются.
 Встроенные скалярные правила используют key=null; собственное правило может указать ключ.
-failure([]), не-список нарушений или элементы другого типа вызывают InvalidArgumentException.
-value() при ошибке вызывает LogicException. Успешное mixed-значение может быть null.
+createFailure([]), не-список нарушений или элементы другого типа вызывают InvalidArgumentException.
+getNormalizedValue() при ошибке вызывает LogicException. Успешное mixed-значение может быть null.
 Действует обычная семантика ссылок/объектов PHP, глубокого копирования нет.
 Debug-представление скрывает успешное значение, но не является безопасным хранилищем секретов.
 
@@ -152,42 +154,50 @@ use Galaxy\Validation\Rule\IntegerRule;
 
 $rule = new IntegerRule(strict: false, options: ['min' => 0, 'less' => 100]);
 ~~~
-## Статические проверки: GCheck
+## Статические проверки: GStringChecker
 
-GCheck предоставляет статические проверки с результатом bool без преобразования, нормализации, trim
+Имя `GStringChecker` относится к текущим исходникам. В опубликованной версии 0.2.0 класс называется `GCheck`.
+
+GStringChecker предоставляет статические проверки с результатом bool без преобразования, нормализации, trim
 и накопления ошибок. Проверяемое значение имеет тип mixed; нестроковые значения дают false.
 Создавать экземпляр не требуется.
 
-- integerString($value): строковая запись целого ASCII-цифрами, необязательный знак, ведущие нули допустимы;
+- isIntegerString($value): строковая запись целого ASCII-цифрами, необязательный знак, ведущие нули допустимы;
   диапазон PHP integer не проверяется.
-- floatString($value): десятичная запись с необязательной экспонентой; допустимы .75, 1., -1.25e3.
+- isFloatString($value): десятичная запись с необязательной экспонентой; допустимы .75, 1., -1.25e3.
   Пробелы, NaN и INF недопустимы. Проверяется только форма: 1e9999 допустимо здесь,
   но не проходит проверку диапазона float в GValidator.
-- booleanString($value): только строки 0, 1, true и false, без учёта ASCII-регистра.
+- isBooleanString($value): только строки 0, 1, true и false, без учёта ASCII-регистра.
   Пробелы и нестроковые значения недопустимы; преобразование не выполняется.
   GValidator использует эту проверку строк, сохраняя strict, нормализацию и причины ошибок.
-- email($value): синтаксис PHP FILTER_VALIDATE_EMAIL, без проверки DNS и существования ящика.
-- url($value): синтаксис абсолютного URL через PHP FILTER_VALIDATE_URL, без ограничения HTTP(S).
+- hasOnlyAsciiLetters($value): непустая строка только из ASCII-букв A-Z/a-z; без цифр, пробелов и Unicode-букв.
+- hasAsciiControlCharacters($value): true для строки с байтами 0x00-0x1F или 0x7F; пробел не управляющий символ.
+  Пустая строка и нестрока дают false. Это поиск управляющих ASCII-байтов, а не управляющих Unicode-символов.
+- isValidHttpHeaderName($value): непустое HTTP token-имя из ASCII-букв/цифр и !#$%&'*+-.^_`|~.
+- isValidHttpHeaderValue($value): строка без байтов 0x00-0x08, 0x0A-0x1F и 0x7F; допустимы HTAB, пробелы, пустая строка
+  и байты 0x80-0xFF. Проверяются байты значения, а не семантика конкретного заголовка или корректность Unicode.
+- isValidEmailAddress($value): синтаксис PHP FILTER_VALIDATE_EMAIL, без проверки DNS и существования ящика.
+- isValidUrl($value): синтаксис абсолютного URL через PHP FILTER_VALIDATE_URL, без ограничения HTTP(S).
   Метод не разрешает использование схемы/адреса и не проверяет безопасность сетевого обращения;
   преобразование IDN не выполняется.
-- uuidV4($value): UUID v4 с дефисами и RFC-вариантом (8/9/a/b), ASCII-регистр не учитывается.
+- isUuidV4($value): UUID v4 с дефисами и RFC-вариантом (8/9/a/b), ASCII-регистр не учитывается.
   Скобки и пробелы недопустимы; уникальность и существование не проверяются.
-- matches($value, string $pattern): булевый результат preg_match; разделители, якоря и модификаторы задаёт вызывающий.
+- matchesPattern($value, string $pattern): булевый результат preg_match; разделители, якоря и модификаторы задаёт вызывающий.
   Значение не изменяется. Ошибка шаблона или выполнения PCRE вызывает InvalidArgumentException
   без вывода предупреждения и без включения значения/шаблона в текст исключения.
   Для нестрокового значения возвращается false без вычисления шаблона.
 
 ~~~php
-use Galaxy\Validation\GCheck;
+use Galaxy\Validation\GStringChecker;
 
-if (!GCheck::floatString($value)) {
+if (!GStringChecker::isFloatString($value)) {
     // Строка не соответствует десятичной записи числа с возможной экспонентой.
 }
 ~~~
 
-Встроенные правила используют GCheck для формы числовых строк, сохраняя проверку диапазона,
+Встроенные правила используют GStringChecker для формы числовых строк, сохраняя проверку диапазона,
 преобразование и причины ошибок. Проверки дат остаются в GDate.
-GCheck не создаёт и не настраивает объекты правил.
+GStringChecker не создаёт и не настраивает объекты правил.
 
 
 
@@ -228,7 +238,7 @@ ValidationRuleInterface::validate(mixed $value): array возвращает ро
 errors — список ValidationError; успех — [[], normalizedValue], ошибка — [непустойСписокОшибок, null].
 Правила не создают ValidationResult. ArrayRule собирает пары элементов без отдельных объектов результата.
 GValidator::validate(value, rule): ValidationResult проверяет форму пары и создаёт один публичный результат:
-success(value) при пустом errors, иначе failure(errors). Значение ошибочной пары отбрасывается.
+createSuccess(value) при пустом errors, иначе createFailure(errors). Значение ошибочной пары отбрасывается.
 В процессе валидации только GValidator создаёт итоговый ValidationResult; между вызовами данные не накапливаются.
 Некорректная пара или элементы errors другого типа — программная ошибка InvalidArgumentException.
 ArrayRule также проверяет форму пар элементов; исключения пользовательских правил передаются вызывающему.
@@ -242,7 +252,7 @@ $rule = new IntegerRule(strict: false);
 [$errors, $value] = $rule->validate('002'); // [], 2
 $result = GValidator::validate('002', $rule);
 $result->isValid(); // true
-$result->value();   // 2
+$result->getNormalizedValue();   // 2
 ~~~
 ## Специализированные правила массивов
 

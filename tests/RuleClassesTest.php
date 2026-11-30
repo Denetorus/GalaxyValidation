@@ -45,8 +45,8 @@ final class RuleClassesTest extends TestCase
 
         $rule = new IntegerRule(strict: false, options: ['min' => 0]);
         self::assertSame([[], 2], $rule->validate('002'));
-        self::assertSame(2, GValidator::validate('002', $rule)->value());
-        self::assertSame(2, GValidator::validate('002', $rule)->value());
+        self::assertSame(2, GValidator::validate('002', $rule)->getNormalizedValue());
+        self::assertSame(2, GValidator::validate('002', $rule)->getNormalizedValue());
         self::assertSame('type_mismatch', GValidator::validate('2', (new IntegerRule()))->errors[0]->reason);
         self::assertSame('type_mismatch', GValidator::validate([], (new StringRule()))->errors[0]->reason);
 
@@ -55,7 +55,7 @@ final class RuleClassesTest extends TestCase
     public function testBuiltInRuleCanBeExtendedWithoutAHandler(): void
     {
 
-        self::assertSame(2, GValidator::validate('02', (new PositiveIntegerRule(false)))->value());
+        self::assertSame(2, GValidator::validate('02', (new PositiveIntegerRule(false)))->getNormalizedValue());
         self::assertSame('type_mismatch', GValidator::validate('02', (new PositiveIntegerRule()))->errors[0]->reason);
         self::assertSame('not_greater_than', GValidator::validate(0, (new PositiveIntegerRule()))->errors[0]->reason);
         self::assertFalse(GValidator::validate(-1, (new PositiveIntegerRule()))->isValid());
@@ -74,7 +74,7 @@ final class RuleClassesTest extends TestCase
             }
 
         };
-        self::assertSame('allowed', GValidator::validate('allowed', $rule)->value());
+        self::assertSame('allowed', GValidator::validate('allowed', $rule)->getNormalizedValue());
         $result = GValidator::validate('other', $rule);
         self::assertSame('not_allowed', $result->errors[0]->reason);
         self::assertSame('allowed-string', $result->errors[0]->expectedType);
@@ -86,7 +86,7 @@ final class RuleClassesTest extends TestCase
     {
 
         $rule = new LabelledDateRule(options: ['format' => 'Y-m-d']);
-        self::assertSame('2026-11-27', GValidator::validate('2026-11-27', $rule)->value());
+        self::assertSame('2026-11-27', GValidator::validate('2026-11-27', $rule)->getNormalizedValue());
         $invalid = GValidator::validate('2026-02-30', $rule);
         self::assertSame('invalid_date', $invalid->errors[0]->reason);
         self::assertSame('labelled-date', $invalid->errors[0]->expectedType);
@@ -98,8 +98,8 @@ final class RuleClassesTest extends TestCase
 
         $options = ['format' => 'Y-m-d', 'timezone' => 'UTC'];
         $rule = new LabelledTimestampRule(false, $options);
-        self::assertSame(0, GValidator::validate('1970-01-01', $rule)->value());
-        self::assertSame(-1, GValidator::validate(-1, $rule)->value());
+        self::assertSame(0, GValidator::validate('1970-01-01', $rule)->getNormalizedValue());
+        self::assertSame(-1, GValidator::validate(-1, $rule)->getNormalizedValue());
         $invalid = GValidator::validate('1970-01-01', (new LabelledTimestampRule(true, $options)));
         self::assertSame('type_mismatch', $invalid->errors[0]->reason);
         self::assertSame('labelled-timestamp', $invalid->errors[0]->expectedType);
@@ -133,9 +133,9 @@ final class RuleClassesTest extends TestCase
 
         $object = new stdClass();
         $value = ['object' => $object, 'nested' => [null, '001']];
-        self::assertSame($value, GValidator::validate($value, (new MixedRule()))->value());
-        self::assertSame($object, GValidator::validate($object, (new MixedRule()))->value());
-        self::assertNull(GValidator::validate(null, (new MixedRule()))->value());
+        self::assertSame($value, GValidator::validate($value, (new MixedRule()))->getNormalizedValue());
+        self::assertSame($object, GValidator::validate($object, (new MixedRule()))->getNormalizedValue());
+        self::assertNull(GValidator::validate(null, (new MixedRule()))->getNormalizedValue());
 
     }
 

@@ -6,7 +6,7 @@
   "require": {
     "php": ">=8.4",
     "ext-filter": "*",
-    "denetorus/galaxy-date": "^0.1.0"
+    "denetorus/galaxy-date": "^0.2.0"
   },
   "autoload": {
     "psr-4": {

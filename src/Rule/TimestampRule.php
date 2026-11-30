@@ -10,17 +10,17 @@ readonly class TimestampRule extends ScalarRule
 
     public const string TYPE = 'timestamp';
 
-    protected function normalizeOptions(array $options): array
+    protected function normalizeRuleOptions(array $options): array
     {
 
         if ($options !== []) {
-            GDate::toDateTime(null, $options);
+            GDate::toDateTimeImmutable(null, $options);
         }
         return $options;
 
     }
 
-    protected function check(mixed $value): array
+    protected function validateInputValue(mixed $value): array
     {
 
         if (is_int($value)) {
@@ -29,6 +29,7 @@ readonly class TimestampRule extends ScalarRule
         if ($this->strict || !is_string($value) || $this->options === []) {
             return ['type_mismatch', null];
         }
+
         $result = GDate::toTimestamp($value, $this->options);
         return [$result->reason, $result->isValid() ? $result->value() : null];
 

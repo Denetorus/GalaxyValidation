@@ -19,7 +19,7 @@ use stdClass;
 readonly class RejectingMixedRule extends MixedRule
 {
 
-    protected function check(mixed $value): array
+    protected function validateInputValue(mixed $value): array
     {
         return ['custom_failure', null];
     }
@@ -39,10 +39,10 @@ final class ArrayRuleTest extends TestCase
         self::assertInstanceOf(MixedRule::class, $rule->elementRule);
         $result = GValidator::validate($input, $rule);
         self::assertTrue($result->isValid());
-        self::assertSame($input, $result->value());
+        self::assertSame($input, $result->getNormalizedValue());
         $text = 'after';
-        self::assertSame('after', $result->value()['reference']);
-        self::assertSame($object, $result->value()['object']);
+        self::assertSame('after', $result->getNormalizedValue()['reference']);
+        self::assertSame($object, $result->getNormalizedValue()['object']);
 
     }
 
@@ -64,7 +64,7 @@ final class ArrayRuleTest extends TestCase
 
         $input = ['first' => '001', 9 => '2'];
         $result = GValidator::validate($input, (new ArrayRule(new IntegerRule(false))));
-        self::assertSame(['first' => 1, 9 => 2], $result->value());
+        self::assertSame(['first' => 1, 9 => 2], $result->getNormalizedValue());
         self::assertSame(['first' => '001', 9 => '2'], $input);
         $strict = GValidator::validate($input, (new ArrayRule(new IntegerRule())));
         self::assertSame(['first', 9], array_column($strict->errors, 'key'));
@@ -81,15 +81,15 @@ final class ArrayRuleTest extends TestCase
         self::assertSame(['invalid_integer', 'below_min', 'type_mismatch'], array_column($result->errors, 'reason'));
         self::assertSame(['integer', 'integer', 'integer'], array_column($result->errors, 'expectedType'));
         $this->expectException(LogicException::class);
-        $result->value();
+        $result->getNormalizedValue();
 
     }
 
     public function testEmptyArraysAreValid(): void
     {
-        self::assertSame([], GValidator::validate([], (new ArrayRule()))->value());
-        self::assertSame([], GValidator::validate([], (new ArrayRule(new IntegerRule())))->value());
-        self::assertSame([], GValidator::validate([], (new ArrayRule(new StringRule())))->value());
+        self::assertSame([], GValidator::validate([], (new ArrayRule()))->getNormalizedValue());
+        self::assertSame([], GValidator::validate([], (new ArrayRule(new IntegerRule())))->getNormalizedValue());
+        self::assertSame([], GValidator::validate([], (new ArrayRule(new StringRule())))->getNormalizedValue());
     }
 
     public function testCustomRuleErrorsAreCollectedInElementOrder(): void

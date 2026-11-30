@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 namespace Galaxy\Validation\Rule;
 
-use Galaxy\Validation\GCheck;
+use Galaxy\Validation\GStringChecker;
 
 readonly class IntegerRule extends NumericRule
 {
 
     public const string TYPE = 'integer';
 
-    protected function check(mixed $value): array
+    protected function validateInputValue(mixed $value): array
     {
 
         if (is_int($value)) {
@@ -19,9 +19,10 @@ readonly class IntegerRule extends NumericRule
         if ($this->strict || !is_string($value)) {
             return ['type_mismatch',null];
         }
-        if (!GCheck::integerString($value)) {
+        if (!GStringChecker::isIntegerString($value)) {
             return ['invalid_integer',null];
         }
+
         $negative = $value[0] === '-';
         $magnitude = ltrim(ltrim($value,'+-'),'0');
         $magnitude = $magnitude === '' ? '0' : $magnitude;
@@ -29,6 +30,7 @@ readonly class IntegerRule extends NumericRule
         if (strlen($magnitude)>strlen($bound) || (strlen($magnitude)===strlen($bound) && strcmp($magnitude,$bound)>0)) {
             return ['integer_out_of_range',null];
         }
+
         $canonical = ($negative && $magnitude !== '0' ? '-' : '') . $magnitude;
         return [null,(int)$canonical];
 

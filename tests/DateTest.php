@@ -55,7 +55,7 @@ final class DateTest extends TestCase
         $result = GValidator::validate($value, new DateStringRule($strict, ['format' => $format]));
         self::assertSame($reason === null, $result->isValid());
         if ($reason === null) {
-            self::assertSame($value, $result->value());
+            self::assertSame($value, $result->getNormalizedValue());
         }
         else {
             self::assertCount(1, $result->errors);
@@ -106,7 +106,7 @@ final class DateTest extends TestCase
             $rule = new DateStringRule(options: ['format' => 'Y-m-d']);
             self::assertTrue(GValidator::validate('2011-12-30', $rule)->isValid());
             self::assertFalse(GValidator::validate('2026-02-30', $rule)->isValid());
-            self::assertSame('2026-11-22', GValidator::validate('2026-11-22', $rule)->value());
+            self::assertSame('2026-11-22', GValidator::validate('2026-11-22', $rule)->getNormalizedValue());
 
         }
         finally {

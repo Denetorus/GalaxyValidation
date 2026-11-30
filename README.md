@@ -4,6 +4,8 @@
 
 MIT. Copyright (c) 2026 Mylnikov Denis.
 
+The examples use the current source API. The installation command below targets the published 0.2.0 release, which uses the previous method names.
+
 ## Installation
 
 ```sh
@@ -15,7 +17,7 @@ This release replaces the previous API; backward compatibility is not provided.
 
 ## Purpose and dependencies
 
-Independent value validation and normalization. PHP >=8.4, ext-filter, denetorus/galaxy-date ^0.1.0 from Packagist.
+Independent value validation and normalization. PHP >=8.4, ext-filter, denetorus/galaxy-date ^0.2.0 from Packagist.
 Namespace Galaxy\Validation; development PHPUnit ^13.4.
 No transport, container, GResult or business-code dependencies.
 
@@ -63,7 +65,7 @@ MixedRule can accept an array as an opaque PHP value; it does not inspect or nor
 
 strict defaults to true: values must already have the required type.
 strict:false additionally enables the documented conversions. It does not mean "return the original type".
-Input is never mutated; read a successful normalized value through ValidationResult::value().
+Input is never mutated; read a successful normalized value through ValidationResult::getNormalizedValue().
 
 string accepts PHP strings, including empty strings, in both modes; other types are not converted to string.
 integer strictly accepts PHP int. Non-strict integer additionally converts complete ASCII strings [+-]?[0-9]+.
@@ -87,7 +89,7 @@ mixed always succeeds and preserves ordinary PHP value semantics, including obje
 | --- | --- | --- | --- |
 | date-string | Calendar string matching format | Same string check | Original string |
 | datetime-string | Datetime string matching format | Same string check | Original string |
-| datetime | DateTimeImmutable only | Also configured string conversion through GDate::toDateTime | DateTimeImmutable |
+| datetime | DateTimeImmutable only | Also configured string conversion through GDate::toDateTimeImmutable | DateTimeImmutable |
 | timestamp | PHP int only | Also configured string conversion through GDate::toTimestamp | PHP int, Unix seconds |
 
 A mutable DateTime is not accepted by datetime in either mode.
@@ -115,19 +117,19 @@ Nonzero microseconds fail timestamp conversion with precision_loss, but remain i
 No timezone conversion, formatting or database update is performed by GalaxyValidation.
 
 Calendar tokens, exact matching, ranges and transitions follow the Accepted GalaxyDate ADR:
-https://github.com/Denetorus/GalaxyDate/blob/v0.1.0/docs/adr/ADR-001-GalaxyDate.md
+https://github.com/Denetorus/GalaxyDate/blob/v0.2.0/docs/adr/ADR-001-GalaxyDate.md
 GValidator uses only public GDate methods. No calendar implementation is duplicated here.
 Timezone diagnostics belong to Galaxy\Date\Diagnostics\TimezoneDatabase and are never called by validation.
 
 
 ## Results
 
-ValidationResult::success(mixed $value), failure(array $errors), isValid():bool, value():mixed.
+ValidationResult::createSuccess(mixed $value), createFailure(array $errors), isValid():bool, getNormalizedValue():mixed.
 ValidationError(string $reason, string $expectedType, int|string|null $key = null).
 Errors are an ordered list; empty means success. Invalid values are not retained.
 Built-in scalar rules use key=null. Custom rules may supply a key.
-failure([]), non-list errors or non-error entries throw InvalidArgumentException.
-value() on failure throws LogicException. A successful mixed value may be null.
+createFailure([]), non-list errors or non-error entries throw InvalidArgumentException.
+getNormalizedValue() on failure throws LogicException. A successful mixed value may be null.
 Ordinary PHP reference/object semantics apply; there is no deep copying.
 Debug information omits the successful value; this is not secure secret storage.
 
@@ -152,36 +154,44 @@ use Galaxy\Validation\Rule\IntegerRule;
 
 $rule = new IntegerRule(strict: false, options: ['min' => 0, 'less' => 100]);
 ~~~
-## Static checks: GCheck
+## Static checks: GStringChecker
 
-GCheck provides static boolean predicates without conversion, normalization, trimming or error accumulation.
+The current source uses `GStringChecker`. In the published 0.2.0 release, the class is named `GCheck`.
+
+GStringChecker provides static boolean predicates without conversion, normalization, trimming or error accumulation.
 All value parameters are mixed; non-string values return false. No object is constructed.
 
-- integerString($value): ASCII signed decimal integer syntax, with leading zeros allowed; no PHP integer range check.
-- floatString($value): ASCII decimal/exponent syntax; accepts .75, 1., -1.25e3; rejects whitespace, NaN and INF.
+- isIntegerString($value): ASCII signed decimal integer syntax, with leading zeros allowed; no PHP integer range check.
+- isFloatString($value): ASCII decimal/exponent syntax; accepts .75, 1., -1.25e3; rejects whitespace, NaN and INF.
   It checks syntax only: 1e9999 passes this predicate but fails GValidator float range validation.
-- booleanString($value): only strings 0, 1, true and false; ASCII case insensitive, no whitespace or conversion.
+- isBooleanString($value): only strings 0, 1, true and false; ASCII case insensitive, no whitespace or conversion.
   GValidator uses it for string acceptance and retains strictness, normalization and error reasons.
-- email($value): PHP FILTER_VALIDATE_EMAIL syntax; no mailbox/DNS lookup.
-- url($value): PHP FILTER_VALIDATE_URL absolute URL syntax, not restricted to HTTP(S).
+- hasOnlyAsciiLetters($value): nonempty ASCII letters A-Z/a-z only; no digits, spaces or Unicode letters.
+- hasAsciiControlCharacters($value): true for a string containing bytes 0x00-0x1F or 0x7F; space is not a control.
+  Empty strings and non-strings return false. This detects ASCII control bytes, not Unicode control characters.
+- isValidHttpHeaderName($value): nonempty HTTP token syntax: ASCII letters/digits and !#$%&'*+-.^_`|~.
+- isValidHttpHeaderValue($value): a string without bytes 0x00-0x08, 0x0A-0x1F or 0x7F; HTAB, spaces, empty strings
+  and bytes 0x80-0xFF are accepted. This checks field-value bytes, not header-specific semantics or Unicode validity.
+- isValidEmailAddress($value): PHP FILTER_VALIDATE_EMAIL syntax; no mailbox/DNS lookup.
+- isValidUrl($value): PHP FILTER_VALIDATE_URL absolute URL syntax, not restricted to HTTP(S).
   It does not authorize schemes, destinations, network access or safe fetching; IDN conversion is not performed.
-- uuidV4($value): canonical hyphenated UUID v4, RFC variant (8/9/a/b), ASCII case insensitive.
+- isUuidV4($value): canonical hyphenated UUID v4, RFC variant (8/9/a/b), ASCII case insensitive.
   No braces, whitespace or uniqueness/existence check.
-- matches($value, string $pattern): preg_match boolean result; caller supplies delimiters, anchors and modifiers.
+- matchesPattern($value, string $pattern): preg_match boolean result; caller supplies delimiters, anchors and modifiers.
   The value is not rewritten. An invalid pattern or PCRE evaluation failure throws InvalidArgumentException
   without emitting the underlying warning or exposing the input/pattern in the exception text.
   Non-string input returns false without evaluating the pattern.
 
 ~~~php
-use Galaxy\Validation\GCheck;
+use Galaxy\Validation\GStringChecker;
 
-if (!GCheck::floatString($value)) {
+if (!GStringChecker::isFloatString($value)) {
     // The string is not a decimal/exponent number.
 }
 ~~~
 
-Built-in rules use GCheck for numeric string syntax and retains range checking, normalization and errors.
-Calendar operations remain in GDate. GCheck does not construct or configure rule objects.
+Built-in rules use GStringChecker for numeric string syntax and retain range checking, normalization and errors.
+Calendar operations remain in GDate. GStringChecker does not construct or configure rule objects.
 
 
 
@@ -222,7 +232,7 @@ ValidationRuleInterface::validate(mixed $value): array returns exactly [errors, 
 errors is a list of ValidationError; success is [[], normalizedValue]. Failure is [nonemptyErrors, null].
 Rules do not construct ValidationResult. ArrayRule gathers element pairs and creates no per-element result object.
 GValidator::validate(value, rule): ValidationResult validates the pair shape and constructs one public result:
-success(value) for empty errors, failure(errors) otherwise. A failed pair's value is discarded.
+createSuccess(value) for empty errors, createFailure(errors) otherwise. A failed pair's value is discarded.
 Only GValidator creates the public validation result in the validation flow; it keeps no state across calls.
 Malformed pairs/non-error entries are programming errors (InvalidArgumentException), not data failures.
 ArrayRule checks element pair shape as well; custom exceptions propagate.
@@ -236,7 +246,7 @@ $rule = new IntegerRule(strict: false);
 [$errors, $value] = $rule->validate('002'); // [], 2
 $result = GValidator::validate('002', $rule);
 $result->isValid(); // true
-$result->value();   // 2
+$result->getNormalizedValue();   // 2
 ~~~
 ## Specialized typed array rules
 

@@ -8,7 +8,7 @@
 
 GalaxyValidation проверяет и нормализует значения из любых источников данных.
 Пакет: denetorus/galaxy-validation. Namespace: Galaxy\Validation.
-Требования выполнения: PHP >=8.4, ext-filter, denetorus/galaxy-date ^0.1.0.
+Требования выполнения: PHP >=8.4, ext-filter, denetorus/galaxy-date ^0.2.0.
 Зависимость разработки: phpunit/phpunit ^13.4.
 Лицензия MIT. Copyright (c) 2026 Mylnikov Denis.
 
@@ -30,20 +30,20 @@ use Galaxy\Validation\Rule\IntegerRule;
 $rule = new IntegerRule(strict: false, options: ['min' => 0]);
 $result = GValidator::validate('002', $rule);
 $result->isValid(); // true
-$result->value();   // 2
+$result->getNormalizedValue();   // 2
 ~~~
 
 ## Результат и ошибки
 
 ValidationResult — readonly-класс. Его API:
-- success(mixed $value): self;
-- failure(array $errors): self;
+- createSuccess(mixed $value): self;
+- createFailure(array $errors): self;
 - isValid(): bool;
-- value(): mixed;
+- getNormalizedValue(): mixed;
 - public array $errors.
 
-Пустой errors означает успех. Вызов failure([]) недопустим.
-value() при ошибке вызывает LogicException. Успешное значение может быть null.
+Пустой errors означает успех. Вызов createFailure([]) недопустим.
+getNormalizedValue() при ошибке вызывает LogicException. Успешное значение может быть null.
 Debug-представление содержит errors и скрывает нормализованное значение.
 
 ValidationError — readonly-класс с полями:
@@ -55,6 +55,8 @@ ValidationError — readonly-класс с полями:
 Действует обычная семантика значений/ссылок/объектов PHP; изменяемые объекты глубоко не копируются.
 
 ## Скалярные правила
+
+Скалярное правило подготавливает настройки в `normalizeRuleOptions()`, проверяет и при необходимости преобразует вход в `validateInputValue()`, затем проверяет ограничения подготовленного значения в `validateValueConstraints()`.
 
 Правила находятся в Galaxy\Validation\Rule. Каждый конструктор принимает
 bool $strict = true, array $options = [].
@@ -102,7 +104,7 @@ StringRule, BooleanRule и MixedRule принимают только пусты�
 
 - DateStringRule требует format и вызывает GDate::validateDate.
 - DateTimeStringRule требует format, допускает offset/timezone и вызывает GDate::validateDateTime.
-- DateTimeRule вызывает GDate::toDateTime для нестрогого преобразования строки.
+- DateTimeRule вызывает GDate::toDateTimeImmutable для нестрогого преобразования строки.
 - TimestampRule вызывает GDate::toTimestamp для нестрогого преобразования строки.
 
 Строковые календарные правила сохраняют строку при обоих strict. DateTimeStringRule требует времени в формате.
@@ -117,7 +119,7 @@ GDate определяет точность формата, календарны
 Ненулевые микросекунды дают precision_loss в TimestampRule и сохраняются в DateTimeRule.
 Для готового целого timestamp дополнительные бизнес-ограничения диапазона не предполагаются.
 Семантика календарной проверки и преобразования определяется
-[контрактом GalaxyDate](https://github.com/Denetorus/GalaxyDate/blob/v0.1.0/docs/adr/ADR-001-GalaxyDate.ru.md).
+[контрактом GalaxyDate](https://github.com/Denetorus/GalaxyDate/blob/v0.2.0/docs/adr/ADR-001-GalaxyDate.ru.md).
 
 ## Правила массивов
 
@@ -199,23 +201,29 @@ readonly class PositiveIntegerRule extends IntegerRule
 }
 ~~~
 
-## Предикаты GCheck
+## Предикаты GStringChecker
 
-GCheck предоставляет статические bool-проверки без преобразования и удаления пробелов:
-- integerString: полная десятичная запись ASCII со знаком и ведущими нулями, без проверки диапазона int;
-- floatString: десятичная запись с экспонентой, без проверки представимости в float;
-- booleanString: строки 0/1/true/false без учёта ASCII-регистра;
-- email: синтаксис FILTER_VALIDATE_EMAIL;
-- url: синтаксис абсолютного URL через FILTER_VALIDATE_URL;
-- uuidV4: UUID v4 с дефисами и RFC-вариантом 8/9/a/b, без учёта ASCII-регистра;
-- matches(mixed $value, string $pattern): проверка PCRE-шаблона с разделителями, заданного вызывающим.
+GStringChecker предоставляет статические bool-проверки без преобразования и удаления пробелов:
+- isIntegerString: полная десятичная запись ASCII со знаком и ведущими нулями, без проверки диапазона int;
+- isFloatString: десятичная запись с экспонентой, без проверки представимости в float;
+- isBooleanString: строки 0/1/true/false без учёта ASCII-регистра;
+- hasOnlyAsciiLetters($value): непустая строка только из ASCII-букв A-Z/a-z; без цифр, пробелов и Unicode-букв.
+- hasAsciiControlCharacters($value): true для строки с байтами 0x00-0x1F или 0x7F; пробел не управляющий символ.
+  Пустая строка и нестрока дают false. Это поиск управляющих ASCII-байтов, а не управляющих Unicode-символов.
+- isValidHttpHeaderName($value): непустое HTTP token-имя из ASCII-букв/цифр и !#$%&'*+-.^_`|~.
+- isValidHttpHeaderValue($value): строка без байтов 0x00-0x08, 0x0A-0x1F и 0x7F; допустимы HTAB, пробелы, пустая строка
+  и байты 0x80-0xFF. Проверяются байты значения, а не семантика конкретного заголовка или корректность Unicode.
+- isValidEmailAddress: синтаксис FILTER_VALIDATE_EMAIL;
+- isValidUrl: синтаксис абсолютного URL через FILTER_VALIDATE_URL;
+- isUuidV4: UUID v4 с дефисами и RFC-вариантом 8/9/a/b, без учёта ASCII-регистра;
+- matchesPattern(mixed $value, string $pattern): проверка PCRE-шаблона с разделителями, заданного вызывающим.
 
 Нестроковые значения дают false. Для них matches не вычисляет шаблон.
 Ошибка выполнения PCRE вызывает InvalidArgumentException без вывода исходного предупреждения
 и без включения шаблона/значения в текст исключения.
 Проверки email/URL не подтверждают существование и не разрешают сетевое обращение.
 Схемы URL не ограничены HTTP(S); IDN не преобразуется. Проверка UUID не подтверждает уникальность.
-Встроенные числовые/логические правила используют GCheck для формы строки и сами выполняют преобразование/проверку диапазона.
+Встроенные числовые/логические правила используют GStringChecker для формы строки и сами выполняют преобразование/проверку диапазона.
 
 ## Проверки
 

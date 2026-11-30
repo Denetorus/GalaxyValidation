@@ -10,7 +10,7 @@ readonly class DateStringRule extends ScalarRule
 
     public const string TYPE = 'date-string';
 
-    protected function normalizeOptions(array $options): array
+    protected function normalizeRuleOptions(array $options): array
     {
 
         GDate::checkDateOptions($options);
@@ -18,7 +18,7 @@ readonly class DateStringRule extends ScalarRule
 
     }
 
-    protected function check(mixed $value): array
+    protected function validateInputValue(mixed $value): array
     {
 
         $result = GDate::validateDate($value, $this->options);

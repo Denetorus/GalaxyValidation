@@ -16,13 +16,14 @@ trait ArrayValidationTrait
         if (!is_array($value)) {
             return [[new ValidationError('type_mismatch', 'array')], null];
         }
+
         $normalized = [];
         $errors = [];
         foreach ($value as $key => $item) {
 
-            [$reason, $elementValue] = $this->check($item);
+            [$reason, $elementValue] = $this->validateInputValue($item);
             if ($reason === null) {
-                [$reason, $elementValue] = $this->constrain($elementValue);
+                [$reason, $elementValue] = $this->validateValueConstraints($elementValue);
             }
             if ($reason === null) {
                 $normalized[$key] = $elementValue;

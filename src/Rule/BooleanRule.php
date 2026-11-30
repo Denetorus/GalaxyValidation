@@ -3,14 +3,14 @@ declare(strict_types=1);
 
 namespace Galaxy\Validation\Rule;
 
-use Galaxy\Validation\GCheck;
+use Galaxy\Validation\GStringChecker;
 
 readonly class BooleanRule extends ScalarRule
 {
 
     public const string TYPE = 'boolean';
 
-    protected function check(mixed $value): array
+    protected function validateInputValue(mixed $value): array
     {
 
         if (is_bool($value)) {
@@ -22,7 +22,7 @@ readonly class BooleanRule extends ScalarRule
         if (is_int($value) && ($value === 0 || $value === 1)) {
             return [null, $value === 1];
         }
-        if (GCheck::booleanString($value)) {
+        if (GStringChecker::isBooleanString($value)) {
             return [null, $value === '1' || strcasecmp($value, 'true') === 0];
         }
         return ['invalid_boolean', null];

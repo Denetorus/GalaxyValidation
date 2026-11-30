@@ -23,19 +23,19 @@ final class ValidationContractTest extends TestCase
     public function testEmptyFailureIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        ValidationResult::failure([]);
+        ValidationResult::createFailure([]);
     }
 
     public function testNonListErrorsAreRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        ValidationResult::failure(['key' => new ValidationError('type_mismatch', 'string')]);
+        ValidationResult::createFailure(['key' => new ValidationError('type_mismatch', 'string')]);
     }
 
     public function testInvalidErrorObjectIsRejected(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        ValidationResult::failure(['wrong']);
+        ValidationResult::createFailure(['wrong']);
     }
 
     public function testEmptyReasonIsRejected(): void
@@ -55,11 +55,11 @@ final class ValidationContractTest extends TestCase
 
         $first = new ValidationError('type_mismatch', 'string', 3);
         $second = new ValidationError('invalid_integer', 'integer', 'number');
-        $failure = ValidationResult::failure([$first, $second]);
+        $failure = ValidationResult::createFailure([$first, $second]);
         self::assertSame([$first, $second], $failure->errors);
         self::assertSame(['errors' => [$first, $second]], $failure->__debugInfo());
-        $success = ValidationResult::success('secret');
-        self::assertSame('secret', $success->value());
+        $success = ValidationResult::createSuccess('secret');
+        self::assertSame('secret', $success->getNormalizedValue());
         self::assertSame(['errors' => []], $success->__debugInfo());
 
     }

@@ -86,7 +86,7 @@ final class DateTimeTest extends TestCase
         $result = GValidator::validate($value, new DateTimeStringRule($strict, $options));
         self::assertSame($reason === null, $result->isValid());
         if ($reason === null) {
-            self::assertSame($value, $result->value());
+            self::assertSame($value, $result->getNormalizedValue());
         }
         else {
             self::assertCount(1, $result->errors);
@@ -141,7 +141,7 @@ final class DateTimeTest extends TestCase
 
             date_default_timezone_set('Pacific/Apia');
             $rule = new DateTimeStringRule(options: ['format' => 'Y-m-d H:i:s']);
-            self::assertSame('2011-12-30 12:00:00', GValidator::validate('2011-12-30 12:00:00', $rule)->value());
+            self::assertSame('2011-12-30 12:00:00', GValidator::validate('2011-12-30 12:00:00', $rule)->getNormalizedValue());
 
         }
         finally {
