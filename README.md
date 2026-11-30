@@ -4,15 +4,13 @@
 
 MIT. Copyright (c) 2026 Mylnikov Denis.
 
-The examples use the current source API. The installation command below targets the published 0.2.0 release, which uses the previous method names.
-
 ## Installation
 
 ```sh
-composer require denetorus/galaxy-validation:0.2.0
+composer require denetorus/galaxy-validation:0.3.0
 ```
 
-Version **0.2.0** is available from [Packagist](https://packagist.org/packages/denetorus/galaxy-validation).
+Version **0.3.0** is available from [Packagist](https://packagist.org/packages/denetorus/galaxy-validation).
 This release replaces the previous API; backward compatibility is not provided.
 
 ## Purpose and dependencies
@@ -155,8 +153,6 @@ use Galaxy\Validation\Rule\IntegerRule;
 $rule = new IntegerRule(strict: false, options: ['min' => 0, 'less' => 100]);
 ~~~
 ## Static checks: GStringChecker
-
-The current source uses `GStringChecker`. In the published 0.2.0 release, the class is named `GCheck`.
 
 GStringChecker provides static boolean predicates without conversion, normalization, trimming or error accumulation.
 All value parameters are mixed; non-string values return false. No object is constructed.

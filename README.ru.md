@@ -4,15 +4,13 @@
 
 MIT. Copyright (c) 2026 Mylnikov Denis.
 
-Примеры описывают текущие исходники. Команда установки ниже относится к опубликованной версии 0.2.0 с прежними именами методов.
-
 ## Установка
 
 ```sh
-composer require denetorus/galaxy-validation:0.2.0
+composer require denetorus/galaxy-validation:0.3.0
 ```
 
-Версия **0.2.0** доступна через [Packagist](https://packagist.org/packages/denetorus/galaxy-validation).
+Версия **0.3.0** доступна через [Packagist](https://packagist.org/packages/denetorus/galaxy-validation).
 Редакция заменяет прежний API; обратная совместимость не предоставляется.
 
 ## Назначение и зависимости
@@ -155,8 +153,6 @@ use Galaxy\Validation\Rule\IntegerRule;
 $rule = new IntegerRule(strict: false, options: ['min' => 0, 'less' => 100]);
 ~~~
 ## Статические проверки: GStringChecker
-
-Имя `GStringChecker` относится к текущим исходникам. В опубликованной версии 0.2.0 класс называется `GCheck`.
 
 GStringChecker предоставляет статические проверки с результатом bool без преобразования, нормализации, trim
 и накопления ошибок. Проверяемое значение имеет тип mixed; нестроковые значения дают false.
